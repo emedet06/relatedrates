@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Related Rates VR</title>
+<meta name="claude:search" content="A WebXR room for feeling related rates with your body: pull the foot of a sliding ladder, walk away from a street lamp and watch your shadow, or open a valve to fill a conical tank, while a floating panel shows the values, their rates, the differentiated equation with live numbers and a graph. Works in a VR headset, in phone AR, or on screen with a mouse. Bilingual English and Turkish, like an embodied physics-lab simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday learning, hands-on: a physics lab bench you can step into
+   IDEA the same graph-paper lab notebook as the related-rates lab, now a room: each quantity keeps its ink colour in space
+   PICTURE the live 3D room (ladder, lamp and shadow, conical tank) beside the instrument panel that reads the rates
+   COLOUR white paper and black ink by day, blue-black night for the lamp; blue = what you move, vermilion = what responds, magenta = third quantity
+   TYPE Archivo condensed for titles, Source Sans 3 for text and the panel
+   LAYOUT laptop: room left, panel right, toolbar above; phone: title, room, panel, controls; headset: panel floats beside the object */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1218);--ink:light-dark(#15171c,#e9edf3);--mut:light-dark(#566072,#9ca6b7);--line:light-dark(#d5dbe5,#2b3441);--grid:light-dark(#e6eef8,#18212c);--pan:light-dark(#f3f6fa,#151b24);--c1:light-dark(#1f5bff,#7d9dff);--c2:light-dark(#d9400f,#ff7d53);--c3:light-dark(#c2166a,#ff66a6);--ok:light-dark(#08784a,#3ec887);--bad:light-dark(#c4203a,#ff6e80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+body:not(.tr) .tr,body.tr .en{display:none}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",system-ui,sans-serif;font-stretch:80%;line-height:1.06;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.band{padding:clamp(16px,2.6vw,32px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--ink)}.btn[aria-pressed=true],.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.xr{background:var(--c1);border-color:var(--c1);color:#fff}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+select{min-height:44px;font-size:16px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.mut{color:var(--mut)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script>try{var l=localStorage.getItem('rrvr-lang');if(!l)l=(navigator.language||'en').toLowerCase().indexOf('tr')===0?'tr':'en';if(l==='tr')document.body.classList.add('tr');document.documentElement.lang=l}catch(e){}</script>
+<style>
+.top{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border-bottom:2px solid var(--ink)}
+.th{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+.sub{max-width:66ch;margin:.45em 0 0;font-size:17px}
+.lang{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}
+.lang button{min-height:40px;min-width:52px;border:0;background:var(--bg);font-weight:700;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .sp{flex:1}
+.bar label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;height:min(66vh,560px);min-height:340px;background:#eef3fa}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--bg) 88%,transparent);font-size:15px;pointer-events:none}
+.panelbox{border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
+#panel{display:block;width:100%;height:auto}
+.xrmsg{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--pan);font-size:15px}
+.bar .hgt{display:none}
+.bar .hgt.on{display:inline-flex}
+.hgt input{width:140px;accent-color:var(--ink)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.stage{height:min(62vh,480px)}}
+</style>
+<header class="top band">
+ <div class="wrap th">
+  <div>
+   <h1><span class="en">Related rates you can step into</span><span class="tr">İçine girilebilen ilişkili oranlar</span></h1>
+   <p class="sub"><span class="en">Pull the foot of the ladder, walk away from the lamp, open the tank’s valve. Your own motion is the rate you know; the panel computes the rate that responds, with the differentiated equation and live numbers.</span><span class="tr">Merdivenin ayağını çekin, lambadan uzaklaşın, tankın vanasını açın. Bildiğiniz oran sizin kendi hareketiniz; panel buna karşılık değişen oranı, türevi alınmış denklemi ve canlı sayılarla hesaplar.</span></p>
+  </div>
+  <div class="lang" role="group" aria-label="Language / Dil"><button type="button" data-l="en">EN</button><button type="button" data-l="tr">TR</button></div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <div class="bar">
+   <div class="lang" role="group" aria-label="Scene" id="scn" style="border-color:var(--line)">
+    <button type="button" data-s="ladder"><span class="en">Ladder</span><span class="tr">Merdiven</span></button>
+    <button type="button" data-s="shadow"><span class="en">Shadow</span><span class="tr">Gölge</span></button>
+    <button type="button" data-s="tank"><span class="en">Tank</span><span class="tr">Tank</span></button>
+   </div>
+   <label><span class="en">Task</span><span class="tr">Görev</span> <select id="task"></select></label>
+   <button class="btn" type="button" id="auto"></button>
+   <button class="btn" type="button" id="reset"><span class="en">Reset</span><span class="tr">Sıfırla</span></button>
+   <button class="btn" type="button" id="snd" aria-pressed="false"><span class="en">Hear the rate</span><span class="tr">Oranı duy</span></button>
+   <label class="hgt" id="hgt"><span class="en">Your height</span><span class="tr">Boyunuz</span> <input type="range" id="hgtr" min="0.9" max="1.95" step="0.01" value="1.75" aria-label="Height"></label>
+   <span class="sp"></span>
+   <button class="btn xr" type="button" id="bvr" hidden><span class="en">Enter VR</span><span class="tr">VR’a gir</span></button>
+   <button class="btn xr" type="button" id="bar" hidden><span class="en">Open in AR</span><span class="tr">AR’da aç</span></button>
+  </div>
+  <div class="grid">
+   <div>
+    <div class="stage" id="stage"><canvas id="c3" aria-label="3D room"></canvas><div class="hint" id="hint"></div></div>
+    <div class="xrmsg" id="xrmsg"></div>
+   </div>
+   <div class="panelbox"><canvas id="panel" width="1024" height="760" aria-label="Rates panel"></canvas></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.how h2{font-size:24px;margin-bottom:6px}
+.how ol,.how ul{padding-left:1.2em;margin:.3em 0}.how li{margin:.25em 0}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
+code{overflow-wrap:anywhere;background:var(--pan);padding:1px 5px;border-radius:6px}
+@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="border-top:2px solid var(--ink)">
+ <div class="wrap how">
+  <div class="card">
+   <h2><span class="en">In a headset</span><span class="tr">VR gözlükte</span></h2>
+   <ol class="en"><li>Put this file online as <code>index.html</code> on any https address: GitHub Pages, Netlify Drop or your university’s web space.</li><li>Open that address in the Meta Quest Browser and press “Enter VR”.</li><li>Pinch with your fingers or press the trigger near the blue handle, then pull. A seated student can press “Auto” on the floating panel.</li></ol>
+   <ol class="tr"><li>Bu dosyayı <code>index.html</code> adıyla herhangi bir https adresine koyun: GitHub Pages, Netlify Drop ya da üniversitenizin web alanı.</li><li>Bu adresi Meta Quest Browser’da açıp “VR’a gir”e basın.</li><li>Mavi tutamağın yanında parmaklarınızla çimdik yapın ya da tetiğe basın ve çekin. Oturan bir öğrenci havada duran paneldeki “Otomatik”e basabilir.</li></ol>
+  </div>
+  <div class="card">
+   <h2><span class="en">On a phone (AR)</span><span class="tr">Telefonda (AR)</span></h2>
+   <ul class="en"><li>Android with ARCore, in Chrome: press “Open in AR”; the ladder, lamp or tank appears in the room, standing on the real floor.</li><li>Touch the blue handle and drag across the screen.</li><li>iPhone and iPad Safari do not support WebXR yet: use the screen mode there.</li></ul>
+   <ul class="tr"><li>ARCore destekli Android telefonda, Chrome ile: “AR’da aç”a basın; merdiven, lamba ya da tank gerçek zeminde, odanın içinde belirir.</li><li>Mavi tutamağa dokunup ekranda sürükleyin.</li><li>iPhone ve iPad’deki Safari henüz WebXR desteklemiyor: orada ekran modunu kullanın.</li></ul>
+  </div>
+  <div class="card">
+   <h2><span class="en">On screen</span><span class="tr">Ekranda</span></h2>
+   <ul class="en"><li>Drag the blue handle (ladder foot, person, valve). Drag empty space to turn the room; scroll to zoom.</li><li>On a projector, “Auto” pulls at 1 m/s: the class predicts first, then watches the panel.</li><li>Keep a headset turn to 5–7 minutes, then ask each student to explain the graph in words.</li></ul>
+   <ul class="tr"><li>Mavi tutamağı (merdiven ayağı, kişi, vana) sürükleyin. Odayı döndürmek için boş yeri sürükleyin; yakınlaştırmak için kaydırın.</li><li>Projeksiyonda “Otomatik” 1 m/sn hızla çeker: sınıf önce tahmin eder, sonra paneli izler.</li><li>Gözlük süresini 5–7 dakikayla sınırlayın; ardından her öğrenciden grafiği kendi sözleriyle açıklamasını isteyin.</li></ul>
+  </div>
+ </div>
+</section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let LANG=document.body.classList.contains('tr')?'tr':'en';
+const L=o=>typeof o==='string'?o:(o[LANG]??o.en);
+const fmt=(v,d=2)=>{if(!isFinite(v))return'—';let s=v.toFixed(d);if(/^-0\.?0*$/.test(s))s=s.slice(1);s=s.replace('-','−');return LANG==='tr'?s.replace('.',','):s};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const HEX={c1:'#1f5bff',c2:'#d9400f',c3:'#c2166a',ink:'#15171c',mut:'#566072',ok:'#08784a',bad:'#c4203a',grid:'#e3ecf7',line:'#d5dbe5',pan:'#f3f6fa'};
+const UNIT={ms:{en:'m/s',tr:'m/sn'},cms:{en:'cm/s',tr:'cm/sn'},ls:{en:'L/s',tr:'L/sn'},s:{en:'s',tr:'sn'}};
+
+// ---------- renderer, scene, camera ----------
+const stage=$('#stage'),cv3=$('#c3');
+const renderer=new THREE.WebGLRenderer({canvas:cv3,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.xr.enabled=true;
+const scene=new THREE.Scene();const DAY=new THREE.Color('#eef3fa'),NIGHT=new THREE.Color('#0d1322');scene.background=DAY.clone();
+const camera=new THREE.PerspectiveCamera(55,1,0.03,80);
+const orbit=new OrbitControls(camera,cv3);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.495;orbit.minDistance=1;orbit.maxDistance=12;
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a94a6,1.6);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(3,6,3);scene.add(sun);
+// graph-paper floor
+function paperTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,512,512);g.strokeStyle='#dbe6f4';g.lineWidth=2;for(let i=0;i<=512;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,512);g.moveTo(0,i);g.lineTo(512,i);g.stroke()}g.strokeStyle='#adc3e3';g.lineWidth=4;for(let i=0;i<=512;i+=128){g.beginPath();g.moveTo(i,0);g.lineTo(i,512);g.moveTo(0,i);g.lineTo(512,i);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+const room=new THREE.Group();scene.add(room);
+const floorMat=new THREE.MeshStandardMaterial({map:paperTex(),roughness:1});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),floorMat);floor.rotation.x=-Math.PI/2;room.add(floor);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,...o});
+const basic=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
+function seg(color,dashed){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,1,0)]);const m=dashed?new THREE.LineDashedMaterial({color,dashSize:.08,gapSize:.06}):new THREE.LineBasicMaterial({color});const l=new THREE.Line(g,m);l.frustumCulled=false;l.userData.dashed=!!dashed;return l}
+function setSeg(l,a,b){const p=l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;if(l.userData.dashed)l.computeLineDistances()}
+function bar(color,r=.012){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,12),basic(color));m.userData.r=r;return m}
+const UP=new THREE.Vector3(0,1,0),tv=new THREE.Vector3(),tv2=new THREE.Vector3();
+function setBar(m,a,b){tv.subVectors(b,a);const len=tv.length();if(len<1e-4){m.visible=false;return}m.visible=true;m.position.copy(a).addScaledVector(tv,.5);m.scale.set(1,len,1);m.quaternion.setFromUnitVectors(UP,tv.normalize())}
+function label(text,color,size=.16){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='700 92px "Source Sans 3",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.strokeStyle='#ffffff';g.strokeText(text,64,68);g.fillStyle=color;g.fillText(text,64,68);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(size,size,1);s.renderOrder=10;return s}
+function arrowMesh(color){const g=new THREE.Group(),shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1,10),basic(color)),head=new THREE.Mesh(new THREE.ConeGeometry(.055,.13,16),basic(color));g.add(shaft,head);g.userData={shaft,head};return g}
+function setArrow(g,origin,dir,len){if(len<.03){g.visible=false;return}g.visible=true;len=Math.min(len,1.9);g.position.copy(origin);g.quaternion.setFromUnitVectors(UP,dir);const sl=Math.max(.001,len-.13);g.userData.shaft.scale.set(1,sl,1);g.userData.shaft.position.y=sl/2;g.userData.head.position.y=sl+.065}
+// equal-time markers
+function markerPool(color,n=48,r=.03){const grp=new THREE.Group(),geo=new THREE.SphereGeometry(r,12,8),m=basic(color);const list=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(geo,m);s.visible=false;grp.add(s);list.push(s)}let k=0;return{grp,add(p){const s=list[k%n];s.position.copy(p);s.visible=true;k++},clear(){list.forEach(s=>s.visible=false);k=0}}}
+// least-squares rate over a short window
+class Rate{constructor(w=.3){this.w=w;this.h=[]}push(t,v){this.h.push([t,v]);while(this.h.length>2&&t-this.h[0][0]>this.w)this.h.shift()}get(){const n=this.h.length;if(n<3)return 0;let a=0,b=0;for(const[t,v]of this.h){a+=t;b+=v}a/=n;b/=n;let nu=0,de=0;for(const[t,v]of this.h){nu+=(t-a)*(v-b);de+=(t-a)**2}return de>1e-9?nu/de:0}reset(){this.h=[]}}
+
+// ---------- state ----------
+const S={scene:'ladder',task:0,green:false,hold:0,done:false,drag:null,t:0,hist:[],sound:false,xr:null,msg:''};
+
+// ---------- LADDER ----------
+const LAD={L:3,x:1.0,X0:-.7,wallZ:-2,auto:false,v:1,rx:new Rate(),vx:0,vy:0,y:0,fell:false,last:0};
+const gL=new THREE.Group();scene.add(gL);
+const wall=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.4,.14),mat('#d9dee6'));wall.position.set(LAD.X0,1.7,LAD.wallZ-.07);gL.add(wall);
+{const lines=new THREE.Group();for(let y=.25;y<3.4;y+=.25){const l=seg('#bfc7d3');setSeg(l,new THREE.Vector3(LAD.X0-1.3,y,LAD.wallZ+.002),new THREE.Vector3(LAD.X0+1.3,y,LAD.wallZ+.002));lines.add(l)}gL.add(lines)}
+const ladder=new THREE.Group();gL.add(ladder);
+{const wood=mat('#2a2f3a');for(const sx of[-.21,.21]){const r=new THREE.Mesh(new THREE.BoxGeometry(.05,LAD.L,.06),wood);r.position.set(sx,LAD.L/2,0);ladder.add(r)}const rg=new THREE.CylinderGeometry(.017,.017,.42,10);rg.rotateZ(Math.PI/2);for(let y=.28;y<LAD.L-.05;y+=.28){const r=new THREE.Mesh(rg,wood);r.position.set(0,y,0);ladder.add(r)}}
+const footH=new THREE.Mesh(new THREE.SphereGeometry(.085,24,16),mat(HEX.c1,{emissive:HEX.c1,emissiveIntensity:.35}));gL.add(footH);
+const footHit=new THREE.Mesh(new THREE.SphereGeometry(.26,12,8),basic(0xffffff,{visible:false}));footH.add(footHit);footHit.userData.grab='ladder';
+const topM=new THREE.Mesh(new THREE.SphereGeometry(.06,20,12),mat(HEX.c2,{emissive:HEX.c2,emissiveIntensity:.3}));gL.add(topM);
+const lx=bar(HEX.c1),ly=bar(HEX.c2);gL.add(lx,ly);const labX=label('x',HEX.c1),labY=label('y',HEX.c2);gL.add(labX,labY);
+const aFoot=arrowMesh(HEX.c1),aTop=arrowMesh(HEX.c2);gL.add(aFoot,aTop);
+const mkFoot=markerPool(HEX.c1),mkTop=markerPool(HEX.c2);gL.add(mkFoot.grp,mkTop.grp);
+function ladderReset(){LAD.x=1.0;LAD.auto=false;LAD.fell=false;LAD.rx.reset();mkFoot.clear();mkTop.clear()}
+function ladderStep(t,dt){
+  if(LAD.auto&&!S.drag&&!LAD.fell)LAD.x=Math.min(LAD.L,LAD.x+LAD.v*dt);
+  const x=LAD.x,y=Math.sqrt(Math.max(0,LAD.L**2-x*x));LAD.y=y;LAD.rx.push(t,x);const vx=LAD.rx.get();LAD.vx=Math.abs(vx)<.004?0:vx;
+  LAD.vy=y>.03?-(x/y)*LAD.vx:(LAD.vx>.01?-99:0);
+  if(y<=.002&&!LAD.fell){LAD.fell=true;LAD.auto=false;thud()}
+  if(Math.abs(LAD.vx)>.03&&t-LAD.last>.25){LAD.last=t;mkFoot.add(tv.set(LAD.X0+.34,.03,LAD.wallZ+x));mkTop.add(tv.set(LAD.X0+.34,y,LAD.wallZ+.06))}
+  const foot=new THREE.Vector3(LAD.X0,0,LAD.wallZ+x),top=new THREE.Vector3(LAD.X0,y,LAD.wallZ);
+  ladder.position.copy(foot);tv2.subVectors(top,foot).normalize();ladder.quaternion.setFromUnitVectors(UP,tv2);
+  footH.position.set(LAD.X0,.09,LAD.wallZ+x);topM.position.copy(top);
+  setBar(lx,new THREE.Vector3(LAD.X0-.42,.012,LAD.wallZ),new THREE.Vector3(LAD.X0-.42,.012,LAD.wallZ+x));setBar(ly,new THREE.Vector3(LAD.X0-.42,0,LAD.wallZ+.03),new THREE.Vector3(LAD.X0-.42,y,LAD.wallZ+.03));
+  labX.position.set(LAD.X0-.42,.13,LAD.wallZ+x/2);labY.position.set(LAD.X0-.56,y/2,LAD.wallZ+.06);
+  setArrow(aFoot,tv.set(LAD.X0,.24,LAD.wallZ+x),tv2.set(0,0,Math.sign(LAD.vx)||1),Math.abs(LAD.vx)*.7);
+  setArrow(aTop,tv.set(LAD.X0+.34,y,LAD.wallZ+.07),tv2.set(0,Math.sign(LAD.vy)||-1,0),Math.min(1.9,Math.abs(LAD.vy)*.7));
+  sndRate(LAD.vy);
+  S.hist.push([t,LAD.vx,Math.max(-9,LAD.vy)]);
+}
+
+// ---------- SHADOW ----------
+const SH={H:4,lampZ:-1.8,px:0,pz:-.6,h:1.75,auto:false,rx:new Rate(.35),rh:new Rate(.35),x:0,s:0,vx:0,vh:0,vs:0,vt:0,last:0,hh:1.75};
+const gS=new THREE.Group();scene.add(gS);
+{const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,SH.H,16),mat('#2a2f3a'));pole.position.set(0,SH.H/2,SH.lampZ);gS.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.3),mat('#2a2f3a'));arm.position.set(0,SH.H,SH.lampZ+.12);gS.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,20,14),basic('#ffe9a8'));bulb.position.set(0,SH.H-.05,SH.lampZ+.24);gS.add(bulb);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),basic('#ffe9a8',{transparent:true,opacity:.18,depthWrite:false}));glow.position.copy(bulb.position);gS.add(glow);}
+const lamp=new THREE.PointLight(0xffe2a0,60,18,2);
+{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,4,128,128,128);gr.addColorStop(0,'rgba(255,236,180,.95)');gr.addColorStop(.45,'rgba(255,226,160,.45)');gr.addColorStop(1,'rgba(255,226,160,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const pool=new THREE.Mesh(new THREE.CircleGeometry(7,48),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.002,-1.8);gS.add(pool)}lamp.position.set(0,SH.H-.05,SH.lampZ+.24);gS.add(lamp);
+const person=new THREE.Group();gS.add(person);
+{const body=new THREE.Mesh(new THREE.CapsuleGeometry(.17,1,6,16),mat('#2a2f3a'));body.position.y=.67;person.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),mat('#2a2f3a'));head.position.y=1.42;person.add(head);person.userData={body,head}}
+const personHit=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.8,12),basic(0xffffff,{visible:false}));personHit.position.y=.9;person.add(personHit);personHit.userData.grab='person';
+const personRing=new THREE.Mesh(new THREE.TorusGeometry(.3,.025,8,40),basic(HEX.c1));personRing.rotation.x=Math.PI/2;personRing.position.y=.02;person.add(personRing);
+const shadowGeo=new THREE.BufferGeometry();shadowGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));shadowGeo.setIndex([0,1,2,0,2,3]);
+const shadowMesh=new THREE.Mesh(shadowGeo,basic(0x000000,{transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));shadowMesh.frustumCulled=false;shadowMesh.position.y=.004;gS.add(shadowMesh);
+const shadowHead=new THREE.Mesh(new THREE.CircleGeometry(.15,24),shadowMesh.material);shadowHead.rotation.x=-Math.PI/2;gS.add(shadowHead);
+const rayL=seg('#ffd36a',true);gS.add(rayL);const sx1=bar(HEX.c1,.014),sx2=bar('#ff8a5c',.014);gS.add(sx1,sx2);const labSX=label('x',HEX.c1),labSS=label('s','#ff8a5c');gS.add(labSX,labSS);
+const mkTip=markerPool('#ffd36a',48,.035),mkFeet=markerPool(HEX.c1,48,.03);gS.add(mkTip.grp,mkFeet.grp);
+const aWalk=arrowMesh(HEX.c1),aTip=arrowMesh('#ffd36a');gS.add(aWalk,aTip);
+function shadowReset(){SH.px=0;SH.pz=-.6;SH.auto=false;SH.rx.reset();SH.rh.reset();mkTip.clear();mkFeet.clear()}
+function shadowStep(t,dt){
+  let px,pz,h;
+  if(S.xr){camera.getWorldPosition(tv);px=tv.x;pz=tv.z;h=clamp(tv.y+.1,.4,SH.H-.4)}
+  else{if(SH.auto&&!S.drag){SH.pz+=1*dt;if(SH.pz>5){SH.pz=5;SH.auto=false}}px=SH.px;pz=SH.pz;h=SH.hh}
+  const dx=px,dz=pz-SH.lampZ,x=Math.max(.05,Math.hypot(dx,dz)),ux=dx/x,uz=dz/x,s=h*x/(SH.H-h);
+  SH.rx.push(t,x);SH.rh.push(t,h);let vx=SH.rx.get(),vh=SH.rh.get();if(Math.abs(vx)<.01)vx=0;if(Math.abs(vh)<.01)vh=0;
+  SH.x=x;SH.h=h;SH.s=s;SH.vx=vx;SH.vh=vh;SH.vs=h/(SH.H-h)*vx+SH.H*x/(SH.H-h)**2*vh;SH.vt=vx+SH.vs;
+  person.visible=!S.xr;person.position.set(px,0,pz);const sc=h/1.6;person.userData.body.scale.set(1,sc,1);person.userData.body.position.y=.67*sc;person.userData.head.position.y=h-.12;
+  const fx=px,fz=pz,tx=ux*(x+s),tz=SH.lampZ+uz*(x+s),nx=-uz,nz=ux,w1=.2,w2=.14,p=shadowGeo.attributes.position;
+  p.setXYZ(0,fx+nx*w1,0,fz+nz*w1);p.setXYZ(1,tx+nx*w2,0,tz+nz*w2);p.setXYZ(2,tx-nx*w2,0,tz-nz*w2);p.setXYZ(3,fx-nx*w1,0,fz-nz*w1);p.needsUpdate=true;shadowGeo.computeBoundingSphere();
+  shadowHead.position.set(tx,.005,tz);
+  const pole=new THREE.Vector3(0,0,SH.lampZ),feet=new THREE.Vector3(px,0,pz),tip=new THREE.Vector3(tx,0,tz);
+  rayL.geometry.setFromPoints([new THREE.Vector3(0,SH.H-.05,SH.lampZ+.24),new THREE.Vector3(px,h,pz),tip]);rayL.computeLineDistances();
+  const off=new THREE.Vector3(nx*.55,.012,nz*.55);setBar(sx1,pole.clone().add(off),feet.clone().add(off));setBar(sx2,feet.clone().add(off),tip.clone().add(off));
+  labSX.position.copy(pole).lerp(feet,.5).add(off).setY(.15);labSS.position.copy(feet).lerp(tip,.5).add(off).setY(.15);
+  if(Math.abs(vx)>.05&&t-SH.last>.25){SH.last=t;mkTip.add(tip.clone().setY(.03));mkFeet.add(feet.clone().add(off).setY(.03))}
+  setArrow(aWalk,feet.clone().setY(.08),tv2.set(ux,0,uz).multiplyScalar(Math.sign(vx)||1),Math.abs(vx)*.7);setArrow(aTip,tip.clone().setY(.08),tv2.set(ux,0,uz).multiplyScalar(Math.sign(SH.vt)||1),Math.abs(SH.vt)*.7);
+  sndRate(SH.vs);S.hist.push([t,vx,SH.vs]);
+}
+
+// ---------- TANK ----------
+const TK={H:.8,R:.4,apexY:.45,z:-1.3,Qmax:.005,y0:.85,y1:1.55,hy:.85,V:0,Q:0,h:0,r:0,dh:0,last:0,constQ:false,full:false};
+const VFULL=Math.PI*TK.H**3/12;
+const gT=new THREE.Group();scene.add(gT);
+{const glass=new THREE.Mesh(new THREE.ConeGeometry(TK.R,TK.H,48,1,true),new THREE.MeshStandardMaterial({color:'#cfe0ff',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,roughness:.1}));glass.rotation.x=Math.PI;glass.position.set(0,TK.apexY+TK.H/2,TK.z);gT.add(glass);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(TK.R,.01,8,64),mat('#2a2f3a'));rim.rotation.x=Math.PI/2;rim.position.set(0,TK.apexY+TK.H,TK.z);gT.add(rim);
+ for(let k=0;k<3;k++){const a=k*2*Math.PI/3,leg=bar('#2a2f3a',.015);setBar(leg,new THREE.Vector3(Math.cos(a)*TK.R,TK.apexY+TK.H,TK.z+Math.sin(a)*TK.R),new THREE.Vector3(Math.cos(a)*.5,0,TK.z+Math.sin(a)*.5));gT.add(leg)}
+ const post=new THREE.Mesh(new THREE.BoxGeometry(.05,TK.y1+.2,.05),mat('#2a2f3a'));post.position.set(.62,(TK.y1+.2)/2,TK.z);gT.add(post);
+ const slot=new THREE.Mesh(new THREE.BoxGeometry(.02,TK.y1-TK.y0,.08),mat('#9aa6b8'));slot.position.set(.58,(TK.y0+TK.y1)/2,TK.z);gT.add(slot);
+ const pipe=bar('#2a2f3a',.02);setBar(pipe,new THREE.Vector3(.62,TK.y1+.2,TK.z),new THREE.Vector3(0,TK.y1+.2,TK.z));gT.add(pipe);const nozzle=bar('#2a2f3a',.025);setBar(nozzle,new THREE.Vector3(0,TK.y1+.2,TK.z),new THREE.Vector3(0,TK.y1+.12,TK.z));gT.add(nozzle);}
+const wGeo=new THREE.ConeGeometry(1,1,48,1,false);wGeo.rotateX(Math.PI);wGeo.translate(0,.5,0);wGeo.scale(.5,1,.5);
+const water=new THREE.Mesh(wGeo,new THREE.MeshStandardMaterial({color:'#4f7cf0',transparent:true,opacity:.62,roughness:.2}));water.position.set(0,TK.apexY,TK.z);gT.add(water);
+const stream=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,10),new THREE.MeshBasicMaterial({color:'#4f7cf0',transparent:true,opacity:.7}));gT.add(stream);
+const valve=new THREE.Mesh(new THREE.SphereGeometry(.06,20,14),mat(HEX.c1,{emissive:HEX.c1,emissiveIntensity:.35}));gT.add(valve);
+const valveHit=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),basic(0xffffff,{visible:false}));valve.add(valveHit);valveHit.userData.grab='valve';
+const th1=bar(HEX.c2),tr1=bar(HEX.c3,.01);gT.add(th1,tr1);const labH=label('h',HEX.c2),labR=label('r',HEX.c3,.13);gT.add(labH,labR);
+const rings=new THREE.Group();gT.add(rings);const ringMat=basic(HEX.c2);
+function tankReset(){TK.V=Math.PI*.1**3/12;TK.hy=TK.y0;TK.constQ=false;TK.full=false;while(rings.children.length)rings.remove(rings.children[0])}
+function tankStep(t,dt){
+  if(TK.constQ&&!S.drag)TK.hy=TK.y0+(TK.y1-TK.y0)*.003/TK.Qmax;
+  TK.Q=TK.Qmax*clamp((TK.hy-TK.y0)/(TK.y1-TK.y0),0,1);if(TK.Q<1e-5)TK.Q=0;
+  TK.full=TK.V>=VFULL-1e-9;if(!TK.full)TK.V=Math.min(VFULL,TK.V+TK.Q*dt);
+  const h=Math.cbrt(12*TK.V/Math.PI),r=h/2;TK.h=h;TK.r=r;TK.dh=TK.full?0:4*TK.Q/(Math.PI*h*h);
+  water.scale.setScalar(Math.max(.001,h));valve.position.set(.58,TK.hy,TK.z+.07);
+  const top=TK.y1+.12,sy=TK.apexY+h;stream.visible=TK.Q>0&&!TK.full;stream.position.set(0,(top+sy)/2,TK.z);stream.scale.set(.6+TK.Q/TK.Qmax,Math.max(.01,top-sy),.6+TK.Q/TK.Qmax);
+  if(TK.Q>0&&!TK.full&&t-TK.last>1){TK.last=t;const ring=new THREE.Mesh(new THREE.TorusGeometry(r+.004,.004,6,48),ringMat);ring.rotation.x=Math.PI/2;ring.position.set(0,sy,TK.z);rings.add(ring);if(rings.children.length>40)rings.remove(rings.children[0])}
+  setBar(th1,new THREE.Vector3(-TK.R-.14,TK.apexY,TK.z),new THREE.Vector3(-TK.R-.14,sy,TK.z));setBar(tr1,new THREE.Vector3(0,sy+.003,TK.z),new THREE.Vector3(r,sy+.003,TK.z));
+  labH.position.set(-TK.R-.26,TK.apexY+h/2,TK.z);labR.position.set(r/2,sy+.08,TK.z);
+  sndRate(TK.dh*20);S.hist.push([t,TK.Q*1000,TK.dh*100]);
+}
+
+// ---------- tasks ----------
+const TASKS={
+ ladder:[
+  {n:{en:'Free play',tr:'Serbest'},d:{en:'Grab the blue handle at the foot and pull it toward you.',tr:'Ayaktaki mavi tutamağı tutun ve kendinize doğru çekin.'}},
+  {n:{en:'Pull steadily',tr:'Sabit çek'},d:{en:'Keep your hand at about 0.5 m/s (green). What does the top do?',tr:'Elinizi yaklaşık 0,5 m/sn hızda tutun (yeşil). Tepe ne yapıyor?'},ok:()=>LAD.vx>.4&&LAD.vx<.6},
+  {n:{en:'Lower the top steadily',tr:'Tepeyi sabit indir'},d:{en:'Make the top fall at a steady 0.4 m/s. Your hand must slow down: why?',tr:'Tepe sabit 0,4 m/sn hızla insin. Eliniz yavaşlamak zorunda: neden?'},ok:()=>LAD.vy<-.3&&LAD.vy>-.5},
+  {n:{en:'The moment in the problem',tr:'Sorudaki an'},d:{en:'Pass x = 1.8 m while pulling at about 1 m/s and read dy/dt.',tr:'x = 1,8 m’den yaklaşık 1 m/sn hızla geçin ve dy/dt’yi okuyun.'},ok:()=>Math.abs(LAD.x-1.8)<.07&&LAD.vx>.8&&LAD.vx<1.2,once:true}],
+ shadow:[
+  {n:{en:'Free play',tr:'Serbest'},d:{en:'Walk away from the lamp and back. Then crouch and stand up.',tr:'Lambadan uzaklaşıp geri gelin. Sonra çömelip kalkın.'}},
+  {n:{en:'Steady shadow tip',tr:'Sabit gölge ucu'},d:{en:'Make the tip of your shadow move at 1.5 m/s (green).',tr:'Gölgenizin ucu 1,5 m/sn hızla gitsin (yeşil).'},ok:()=>SH.vt>1.3&&SH.vt<1.7},
+  {n:{en:'Crouch in place',tr:'Yerinde çömel'},d:{en:'Stand still and crouch: x stays, but s changes. Which term of ds/dt does it?',tr:'Yerinizde durup çömelin: x değişmiyor ama s değişiyor. ds/dt’nin hangi terimi bunu yapıyor?'},ok:()=>Math.abs(SH.vx)<.08&&Math.abs(SH.vh)>.12}],
+ tank:[
+  {n:{en:'Free play',tr:'Serbest'},d:{en:'Lift the blue valve handle: the higher it is, the faster water flows in.',tr:'Mavi vana kolunu yukarı kaldırın: ne kadar yüksekse su o kadar hızlı akar.'}},
+  {n:{en:'Steady level',tr:'Sabit seviye'},d:{en:'Keep the level rising at 2 cm/s (green). You must keep opening the valve: why?',tr:'Seviye 2 cm/sn hızla yükselsin (yeşil). Vanayı açmaya devam etmeniz gerekiyor: neden?'},ok:()=>TK.dh>.016&&TK.dh<.024},
+  {n:{en:'Constant flow 3 L/s',tr:'Sabit debi 3 L/sn'},d:{en:'The valve stays at 3 L/s. Why do the red rings get closer together?',tr:'Vana 3 L/sn’de sabit. Kırmızı halkalar neden sıklaşıyor?'},start:()=>{TK.constQ=true}}]};
+function taskList(){return TASKS[S.scene]}
+function setTask(i){S.task=i;S.hold=0;S.done=false;S.cap=null;TK.constQ=false;const tk=taskList()[i];if(tk.start)tk.start();$('#task').value=String(i);drawButtons()}
+
+// ---------- panel ----------
+const pcv=$('#panel'),pg=pcv.getContext('2d'),PW=1024,PH=760;
+const ptex=new THREE.CanvasTexture(pcv);ptex.colorSpace=THREE.SRGBColorSpace;
+const ui=new THREE.Group();scene.add(ui);ui.visible=false;
+const panelMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1*PH/PW),new THREE.MeshBasicMaterial({map:ptex}));ui.add(panelMesh);
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+const F=(w,s)=>w+' '+s+'px "Source Sans 3",system-ui,sans-serif',FT=s=>'800 '+s+'px Archivo,"Arial Narrow",system-ui,sans-serif';
+function row(y,name,col,val,unit,rname,rval,runit){const g=pg;g.fillStyle=col;g.font=F(700,34);g.textAlign='left';g.fillText(name,36,y);g.font=F(700,46);g.textAlign='right';g.fillText(val,440,y);g.font=F(400,28);g.textAlign='left';g.fillStyle=HEX.mut;g.fillText(unit,450,y);if(rname){g.fillStyle=col;g.font=F(600,30);g.fillText(rname,560,y);g.font=F(700,46);g.textAlign='right';g.fillText(rval,890,y);g.font=F(400,28);g.textAlign='left';g.fillStyle=HEX.mut;g.fillText(runit,898,y)}}
+function graph(y0,h,c1,c2,lab1,lab2,unit){
+  const g=pg,x0=36,w=PW-72,now=S.t,win=10,pts=S.hist.filter(p=>now-p[0]<=win);let m=1;for(const p of pts)m=Math.max(m,Math.abs(p[1]),Math.abs(p[2]));m=Math.min(m*1.15,10);
+  g.strokeStyle=HEX.line;g.lineWidth=2;g.strokeRect(x0,y0,w,h);const zy=pts.some(p=>p[1]<0||p[2]<0)?y0+h/2:y0+h-4,sc=pts.some(p=>p[1]<0||p[2]<0)?(h/2-6)/m:(h-10)/m;
+  g.strokeStyle='#9aa6b8';g.beginPath();g.moveTo(x0,zy);g.lineTo(x0+w,zy);g.stroke();
+  for(const[k,c]of[[1,c1],[2,c2]]){g.strokeStyle=c;g.lineWidth=5;g.beginPath();let pen=false;for(const p of pts){const X=x0+w*(1-(now-p[0])/win),Y=clamp(zy-p[k]*sc,y0+2,y0+h-2);pen?g.lineTo(X,Y):g.moveTo(X,Y);pen=true}g.stroke()}
+  g.font=F(600,26);g.textAlign='left';g.fillStyle=c1;g.fillText(lab1,x0+12,y0+32);const w1=g.measureText(lab1).width;g.fillStyle=c2;g.fillText(lab2,x0+30+w1,y0+32);g.fillStyle=HEX.mut;g.textAlign='right';g.fillText(L({en:'last 10 s',tr:'son 10 sn'})+(unit?' · '+unit:''),x0+w-12,y0+32);
+}
+function status(y){
+  const tk=taskList()[S.task],g=pg;g.textAlign='left';
+  if(!tk.ok){g.fillStyle=HEX.ink;g.font=F(600,30);wrap(L(tk.d),36,y,PW-72,36);return}
+  const col=S.done?HEX.ok:S.green?HEX.ok:HEX.ink;rr(g,30,y-34,PW-60,100,16);g.fillStyle=S.green||S.done?'#e3f6ec':HEX.pan;g.fill();
+  g.fillStyle=col;g.font=F(700,30);wrap((S.green||S.done?'● ':'○ ')+(S.done&&S.cap!=null?L({en:'Caught it: dy/dt = ',tr:'Yakaladınız: dy/dt = '})+fmt(S.cap)+' '+L(UNIT.ms)+L({en:'. The lab’s answer: −0.75 m/s.',tr:'. Laboratuvardaki cevap: −0,75 m/sn.'}):L(tk.d)),48,y,PW-110,34);g.font=F(600,26);g.fillStyle=HEX.mut;g.textAlign='right';g.fillText((S.done?L({en:'done',tr:'tamam'}):L({en:'in the green',tr:'yeşilde'})+' '+fmt(S.hold,1)+' '+L(UNIT.s)),PW-48,y+56);
+}
+function wrap(t,x,y,w,lh){const g=pg,ws=t.split(' ');let line='',yy=y;for(const wd of ws){const tt=line?line+' '+wd:wd;if(g.measureText(tt).width>w&&line){g.fillText(line,x,yy);line=wd;yy+=lh}else line=tt}g.fillText(line,x,yy)}
+function drawPanel(){
+  const g=pg;g.fillStyle='#ffffff';g.fillRect(0,0,PW,PH);g.strokeStyle=HEX.grid;g.lineWidth=1;for(let i=0;i<PW;i+=32){g.beginPath();g.moveTo(i+.5,0);g.lineTo(i+.5,PH);g.stroke()}for(let i=0;i<PH;i+=32){g.beginPath();g.moveTo(0,i+.5);g.lineTo(PW,i+.5);g.stroke()}
+  g.fillStyle=HEX.ink;g.textAlign='left';g.font=FT(52);const ms=L(UNIT.ms);
+  if(S.scene==='ladder'){
+    g.fillText(L({en:'Ladder, L = 3 m',tr:'Merdiven, L = 3 m'}),36,70);
+    row(150,'x',HEX.c1,fmt(LAD.x),'m','dx/dt',fmt(LAD.vx),ms);row(220,'y',HEX.c2,fmt(LAD.y),'m','dy/dt',LAD.vy<-50?'−∞':fmt(LAD.vy),ms);
+    g.font=F(600,32);g.fillStyle=HEX.ink;g.textAlign='left';g.fillText('x² + y² = 9   ⇒   2x·dx/dt + 2y·dy/dt = 0',36,290);
+    g.font=F(400,30);g.fillStyle=HEX.mut;const ok=LAD.y>.03;g.fillText(ok?'2('+fmt(LAD.x)+')('+fmt(LAD.vx)+') + 2('+fmt(LAD.y)+')('+fmt(LAD.vy)+') = '+fmt(2*LAD.x*LAD.vx+2*LAD.y*LAD.vy):L({en:'y = 0: the ladder is down.',tr:'y = 0: merdiven yere düştü.'}),36,334);
+    g.fillStyle=HEX.ink;g.fillText('dy/dt = −(x/y)·dx/dt,   x/y = '+(ok?fmt(LAD.x/LAD.y):'∞'),36,376);
+    if(LAD.y<.5&&LAD.y>.002){g.fillStyle=HEX.bad;g.font=F(600,26);g.fillText(L({en:'As y → 0, dy/dt → −∞. A real top would leave the wall first.',tr:'y → 0 iken dy/dt → −∞. Gerçek bir merdivenin tepesi önce duvardan ayrılır.'}),36,412)}
+    graph(430,190,HEX.c1,HEX.c2,'dx/dt','dy/dt',ms);
+  }else if(S.scene==='shadow'){
+    g.fillText(L({en:'Shadow, lamp H = 4 m',tr:'Gölge, lamba H = 4 m'}),36,70);
+    row(146,'x',HEX.c1,fmt(SH.x),'m','dx/dt',fmt(SH.vx),ms);row(206,'h',HEX.c3,fmt(SH.h),'m','dh/dt',fmt(SH.vh),ms);row(266,'s',HEX.c2,fmt(SH.s),'m','ds/dt',fmt(SH.vs),ms);
+    g.font=F(600,32);g.fillStyle=HEX.ink;g.textAlign='left';g.fillText('s = h·x/(H − h)   ('+L({en:'similar triangles',tr:'benzer üçgenler'})+')',36,316);g.fillText('ds/dt = h/(H−h)·dx/dt + H·x/(H−h)²·dh/dt',36,356);
+    g.font=F(400,30);g.fillStyle=HEX.mut;const a=SH.h/(SH.H-SH.h),b=SH.H*SH.x/(SH.H-SH.h)**2;g.fillText('= '+fmt(a)+'·('+fmt(SH.vx)+') + '+fmt(b)+'·('+fmt(SH.vh)+') = '+fmt(SH.vs)+' '+ms,36,394);
+    g.fillStyle=HEX.ink;g.fillText(L({en:'shadow tip: d(x+s)/dt = ',tr:'gölgenin ucu: d(x+s)/dt = '})+fmt(SH.vt)+' '+ms,36,430);
+    graph(448,175,HEX.c1,HEX.c2,'dx/dt','ds/dt',ms);
+  }else{
+    g.fillText(L({en:'Conical tank, r = h/2',tr:'Konik tank, r = h/2'}),36,70);const cms=L(UNIT.cms);
+    row(146,'dV/dt',HEX.c1,fmt(TK.Q*1000,2),L(UNIT.ls),'V',fmt(TK.V*1000,1),'L');row(206,'h',HEX.c2,fmt(TK.h*100,1),'cm','dh/dt',fmt(TK.dh*100,2),cms);row(266,'r',HEX.c3,fmt(TK.r*100,1),'cm');
+    g.font=F(600,32);g.fillStyle=HEX.ink;g.textAlign='left';g.fillText('V = π h³/12   ⇒   dV/dt = (π/4)·h²·dh/dt',36,326);
+    g.font=F(400,29);g.fillStyle=HEX.mut;g.fillText(fmt(TK.Q,4)+' = (π/4)('+fmt(TK.h,3)+')²·dh/dt   ⇒   dh/dt = '+fmt(TK.dh*100,2)+' '+cms,36,368);
+    g.fillStyle=TK.full?HEX.bad:HEX.ink;g.fillText(TK.full?L({en:'Full. Press Reset to empty the tank.',tr:'Dolu. Boşaltmak için Sıfırla’ya basın.'}):L({en:'Red rings: one per second at the water level.',tr:'Kırmızı halkalar: su seviyesinde saniyede bir.'}),36,408);
+    graph(430,190,HEX.c1,HEX.c2,'dV/dt (L/s)','dh/dt (cm/s)','');
+  }
+  status(676);ptex.needsUpdate=true;
+}
+
+// ---------- 3D buttons (headset) ----------
+const BTN=[];
+function mkBtn(id,x,y,w=.26,h=.085){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set(x,y,.002);m.userData={id,c,t,hover:false};ui.add(m);BTN.push(m);return m}
+const PANH=1.1*PH/PW;
+['ladder','shadow','tank'].forEach((id,i)=>mkBtn(id,-.37+i*.37,-PANH/2-.07,.34));
+['task','auto','reset','sound'].forEach((id,i)=>mkBtn(id,-.42+i*.28,-PANH/2-.185));
+function btnLabel(id){return id==='ladder'?L({en:'Ladder',tr:'Merdiven'}):id==='shadow'?L({en:'Shadow',tr:'Gölge'}):id==='tank'?L({en:'Tank',tr:'Tank'}):id==='task'?L({en:'Next task',tr:'Sonraki görev'}):id==='auto'?autoLabel():id==='reset'?L({en:'Reset',tr:'Sıfırla'}):L({en:'Sound',tr:'Ses'})}
+function btnOn(id){return id===S.scene||(id==='sound'&&S.sound)||(id==='auto'&&isAuto())}
+function drawButtons(){for(const b of BTN){const{c,t,id,hover}=b.userData,g=c.getContext('2d'),on=btnOn(id);g.clearRect(0,0,c.width,c.height);rr(g,4,4,c.width-8,c.height-8,30);g.fillStyle=on?HEX.ink:hover?'#e8eef8':'#ffffff';g.fill();g.lineWidth=6;g.strokeStyle=HEX.ink;g.stroke();g.fillStyle=on?'#ffffff':HEX.ink;g.font=F(700,Math.round(c.height*.42));g.textAlign='center';g.textBaseline='middle';g.fillText(btnLabel(id),c.width/2,c.height/2+2);t.needsUpdate=true}}
+function press(id){if(id==='ladder'||id==='shadow'||id==='tank')setScene(id);else if(id==='task')setTask((S.task+1)%taskList().length);else if(id==='auto')toggleAuto();else if(id==='reset')resetScene();else if(id==='sound')toggleSound();drawButtons()}
+const UIPOSE={ladder:[.75,1.35,-1.45,-.5],shadow:[1.25,1.45,-.9,-.75],tank:[-1.05,1.35,-1.15,.6]};
+
+// ---------- sound ----------
+const SND={ctx:null,osc:null,gain:null};
+function sndInit(){if(SND.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;SND.ctx=new C();SND.osc=SND.ctx.createOscillator();SND.osc.type='triangle';SND.gain=SND.ctx.createGain();SND.gain.gain.value=0;SND.osc.connect(SND.gain).connect(SND.ctx.destination);SND.osc.start()}catch(e){SND.ctx=null}}
+function sndRate(r){if(!SND.ctx)return;const a=Math.min(5,Math.abs(r)),now=SND.ctx.currentTime;SND.gain.gain.setTargetAtTime(S.sound&&a>.03?Math.min(.12,.03+a*.03):0,now,.05);SND.osc.frequency.setTargetAtTime(180+a*160,now,.05)}
+function thud(){if(!SND.ctx||!S.sound)return;const o=SND.ctx.createOscillator(),g=SND.ctx.createGain(),n=SND.ctx.currentTime;o.frequency.setValueAtTime(140,n);o.frequency.exponentialRampToValueAtTime(40,n+.25);g.gain.setValueAtTime(.4,n);g.gain.exponentialRampToValueAtTime(.001,n+.3);o.connect(g).connect(SND.ctx.destination);o.start(n);o.stop(n+.32)}
+function toggleSound(){sndInit();if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();S.sound=!S.sound;$('#snd').setAttribute('aria-pressed',String(S.sound))}
+
+// ---------- scene switching ----------
+const CAM={ladder:[[3.1,1.7,.2],[-.7,1.2,-1.3]],shadow:[[7.2,3.4,1.2],[0,.7,.8]],tank:[[1.5,1.6,.5],[.1,.95,-1.3]]};
+function isAuto(){return S.scene==='ladder'?LAD.auto:S.scene==='shadow'?SH.auto:TK.constQ}
+function autoLabel(){return S.scene==='tank'?L({en:'3 L/s',tr:'3 L/sn'}):L({en:'Auto',tr:'Otomatik'})}
+function toggleAuto(){if(S.scene==='ladder'){if(LAD.fell)ladderReset();LAD.auto=!LAD.auto}else if(S.scene==='shadow')SH.auto=!SH.auto;else TK.constQ=!TK.constQ;syncBar()}
+function resetScene(){if(S.scene==='ladder')ladderReset();else if(S.scene==='shadow')shadowReset();else tankReset();S.hist=[];S.hold=0;S.done=false;syncBar()}
+function setScene(id){
+  S.scene=id;gL.visible=id==='ladder';gS.visible=id==='shadow';gT.visible=id==='tank';
+  const night=id==='shadow';if(S.xr!=='ar')scene.background=night?NIGHT.clone():DAY.clone();floorMat.color.set(night?'#3b4560':'#ffffff');hemi.intensity=night?.25:1.6;sun.intensity=night?0:2.2;$('#stage').style.background=night?'#0d1322':'#eef3fa';
+  const p=UIPOSE[id];ui.position.set(p[0],p[1],p[2]);ui.rotation.set(0,p[3],0);
+  if(!S.xr){const c=CAM[id];camera.position.set(...c[0]);orbit.target.set(...c[1]);orbit.update()}
+  S.hist=[];setTask(0);syncBar();
+}
+function syncBar(){
+  $$('#scn button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===S.scene)));
+  $('#task').innerHTML=taskList().map((t,i)=>`<option value="${i}">${L(t.n)}</option>`).join('');$('#task').value=String(S.task);
+  $('#auto').textContent=S.scene==='ladder'?L({en:'Auto pull 1 m/s',tr:'Otomatik çek 1 m/sn'}):S.scene==='shadow'?L({en:'Auto walk 1 m/s',tr:'Otomatik yürü 1 m/sn'}):L({en:'Constant 3 L/s',tr:'Sabit 3 L/sn'});$('#auto').setAttribute('aria-pressed',String(isAuto()));
+  $('#hgt').classList.toggle('on',S.scene==='shadow');
+  $('#hint').textContent=S.xr?'':S.scene==='ladder'?L({en:'Drag the blue ball at the foot of the ladder toward you. Drag empty space to turn the room.',tr:'Merdivenin ayağındaki mavi topu kendinize doğru sürükleyin. Odayı döndürmek için boş yeri sürükleyin.'}):S.scene==='shadow'?L({en:'Drag the person (blue ring) away from the lamp; change the height slider to crouch.',tr:'Kişiyi (mavi halka) lambadan uzaklaştırın; çömelmek için boy kaydırıcısını değiştirin.'}):L({en:'Drag the blue valve handle up and down to set the flow.',tr:'Debiyi ayarlamak için mavi vana kolunu yukarı aşağı sürükleyin.'});
+  drawButtons();
+}
+
+// ---------- dragging (mouse/touch on screen, controllers or hands in XR) ----------
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),mat4=new THREE.Matrix4();
+const grabTargets=()=>S.scene==='ladder'?[footHit]:S.scene==='shadow'?(S.xr?[]:[personHit]):[valveHit];
+function planeHit(r,normal,const_){const p=new THREE.Plane(normal,const_),o=new THREE.Vector3();return r.ray.intersectPlane(p,o)}
+function applyDrag(kind,r,near){
+  if(kind==='ladder'){let z=null;if(near)z=near.z;else{const h=planeHit(r,new THREE.Vector3(0,1,0),0);if(h)z=h.z}if(z!=null){LAD.x=clamp(z-LAD.wallZ,.12,LAD.L);if(LAD.x<LAD.L-.002&&LAD.fell){LAD.fell=false}}}
+  else if(kind==='valve'){let y=null;if(near)y=near.y;else{const h=planeHit(r,new THREE.Vector3(1,0,0),-.58);if(h)y=h.y}if(y!=null){TK.hy=clamp(y,TK.y0,TK.y1);TK.constQ=false}}
+  else if(kind==='person'){const h=planeHit(r,new THREE.Vector3(0,1,0),0);if(h){const dx=h.x,dz=h.z-SH.lampZ,d=Math.hypot(dx,dz);const k=d<.45?.45/Math.max(d,1e-3):d>7?7/d:1;SH.px=dx*k;SH.pz=SH.lampZ+dz*k;SH.auto=false}}
+}
+function setNDC(e){const r=cv3.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+cv3.addEventListener('pointerdown',e=>{if(S.xr)return;setNDC(e);const hit=ray.intersectObjects(grabTargets(),false)[0];if(hit){S.drag={src:'mouse',kind:hit.object.userData.grab};orbit.enabled=false;cv3.setPointerCapture(e.pointerId);applyDrag(S.drag.kind,ray);e.preventDefault()}});
+cv3.addEventListener('pointermove',e=>{if(S.xr)return;setNDC(e);if(S.drag&&S.drag.src==='mouse')applyDrag(S.drag.kind,ray);else cv3.style.cursor=ray.intersectObjects(grabTargets(),false).length?'grab':''});
+const endDrag=()=>{if(S.drag&&S.drag.src==='mouse'){S.drag=null;orbit.enabled=true}};cv3.addEventListener('pointerup',endDrag);cv3.addEventListener('pointercancel',endDrag);
+// XR input
+const handFactory=new XRHandModelFactory();const CTL=[];
+for(let i=0;i<2;i++){
+  const c=renderer.xr.getController(i),grip=renderer.xr.getControllerGrip(i),hand=renderer.xr.getHand(i);
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:HEX.c1}));line.scale.z=2;c.add(line);
+  const tipM=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),basic(HEX.c1));grip.add(tipM);
+  hand.add(handFactory.createHandModel(hand,'spheres'));scene.add(c,grip,hand);
+  const st={c,grip,hand,line,src:null};CTL.push(st);
+  c.addEventListener('connected',e=>{st.src=e.data;line.visible=e.data.targetRayMode!=='screen'});c.addEventListener('disconnected',()=>{st.src=null});
+  const start=()=>xrStart(i),end=()=>{if(S.drag&&S.drag.src===i)S.drag=null};
+  c.addEventListener('selectstart',start);c.addEventListener('squeezestart',start);c.addEventListener('selectend',end);c.addEventListener('squeezeend',end);
+}
+function ctlRay(i){const c=CTL[i].c;mat4.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(mat4);return ray}
+function ctlNear(i){const st=CTL[i];const o=new THREE.Vector3();(st.grip.visible?st.grip:st.c).getWorldPosition(o);return o}
+function xrStart(i){
+  sndInit();if(S.drag)return;const near=ctlNear(i);
+  for(const t of grabTargets()){t.getWorldPosition(tv);if(tv.distanceTo(near)<.3&&CTL[i].src&&CTL[i].src.targetRayMode!=='screen'){S.drag={src:i,kind:t.userData.grab,near:true};return}}
+  const r=ctlRay(i);if(ui.visible){const b=r.intersectObjects(BTN,false)[0];if(b){press(b.object.userData.id);return}}
+  const h=r.intersectObjects(grabTargets(),false)[0];if(h)S.drag={src:i,kind:h.object.userData.grab,near:false};
+}
+function xrFrame(){
+  let changed=false;for(const b of BTN){if(b.userData.hover){b.userData.hover=false;changed=true}}
+  for(let i=0;i<2;i++){const st=CTL[i];if(!st.src)continue;const r=ctlRay(i);let len=2;const hb=ui.visible?r.intersectObjects(BTN,false)[0]:null;if(hb){hb.object.userData.hover=true;changed=true;len=hb.distance}else{const hg=r.intersectObjects(grabTargets(),false)[0];if(hg)len=hg.distance}st.line.scale.z=len;
+    if(S.drag&&S.drag.src===i)applyDrag(S.drag.kind,ctlRay(i),S.drag.near?ctlNear(i):null)}
+  if(changed)drawButtons();
+}
+
+// ---------- XR sessions ----------
+let saved=null;
+async function startXR(mode){
+  sndInit();const opt={optionalFeatures:['local-floor','bounded-floor','hand-tracking']};
+  try{const s=await navigator.xr.requestSession(mode==='vr'?'immersive-vr':'immersive-ar',opt);saved={p:camera.position.clone(),t:orbit.target.clone()};renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);S.xr=mode;
+    s.addEventListener('end',()=>{S.xr=null;S.drag=null;ui.visible=false;room.visible=true;scene.background=(S.scene==='shadow'?NIGHT:DAY).clone();if(saved){camera.position.copy(saved.p);orbit.target.copy(saved.t);orbit.update()}orbit.enabled=true;syncBar()});
+    orbit.enabled=false;ui.visible=true;if(mode==='ar'){scene.background=null;room.visible=false}syncBar();
+  }catch(e){$('#xrmsg').textContent=L({en:'Could not start the session: ',tr:'Oturum başlatılamadı: '})+(e&&e.message||e)}
+}
+async function xrCheck(){
+  const m=$('#xrmsg');
+  if(!('xr' in navigator)){m.textContent=L({en:'This browser has no WebXR (for example iPhone Safari), so you are in screen mode. Everything works with the mouse or a finger.',tr:'Bu tarayıcıda WebXR yok (örneğin iPhone Safari); ekran modundasınız. Her şey fare ya da parmakla çalışır.'});return}
+  try{const vr=await navigator.xr.isSessionSupported('immersive-vr'),ar=await navigator.xr.isSessionSupported('immersive-ar');$('#bvr').hidden=!vr;$('#bar').hidden=!ar;
+    m.textContent=vr||ar?L({en:'Headset or AR phone found. Press the blue button to step in.',tr:'VR gözlük ya da AR destekli telefon bulundu. İçeri girmek için mavi düğmeye basın.'}):L({en:'WebXR is available but no headset or AR phone was found, so you are in screen mode.',tr:'WebXR var ama VR gözlük ya da AR destekli telefon bulunamadı; ekran modundasınız.'});
+  }catch(e){m.textContent=L({en:'This copy runs inside another page’s frame, which blocks VR and AR. Open the standalone file from an https address on the headset or phone (see below). Screen mode works here.',tr:'Bu kopya başka bir sayfanın çerçevesi içinde çalışıyor ve bu çerçeve VR ile AR’ı engelliyor. Bağımsız dosyayı gözlükte ya da telefonda bir https adresinden açın (aşağıya bakın). Ekran modu burada da çalışır.'})}
+}
+
+// ---------- loop ----------
+let last=0;
+function loop(time){
+  const t=time/1000,dt=last?Math.min(.05,Math.max(0,t-last)):.016;last=t;S.t=t;
+  if(S.xr)xrFrame();
+  if(S.scene==='ladder')ladderStep(t,dt);else if(S.scene==='shadow')shadowStep(t,dt);else tankStep(t,dt);
+  while(S.hist.length&&t-S.hist[0][0]>10.5)S.hist.shift();
+  const tk=taskList()[S.task];S.green=!!(tk.ok&&tk.ok());if(S.green){S.hold+=dt;if(tk.once&&!S.done){S.done=true;S.cap=LAD.vy}}
+  if(t-(S.lp||0)>.1){S.lp=t;drawPanel()}
+  if(!S.xr)orbit.update();
+  renderer.render(scene,camera);
+}
+function resize(){const r=stage.getBoundingClientRect();if(renderer.xr.isPresenting)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+
+// ---------- wiring ----------
+function setLang(l){LANG=l;document.body.classList.toggle('tr',l==='tr');document.documentElement.lang=l;try{localStorage.setItem('rrvr-lang',l)}catch(e){}$$('.top .lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));syncBar();xrCheck()}
+$$('.top .lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+$$('#scn button').forEach(b=>b.addEventListener('click',()=>setScene(b.dataset.s)));
+$('#task').addEventListener('change',e=>setTask(+e.target.value));
+$('#auto').addEventListener('click',()=>{sndInit();toggleAuto()});
+$('#reset').addEventListener('click',resetScene);
+$('#snd').addEventListener('click',toggleSound);
+$('#hgtr').addEventListener('input',e=>{SH.hh=+e.target.value});
+$('#bvr').addEventListener('click',()=>startXR('vr'));$('#bar').addEventListener('click',()=>startXR('ar'));
+ladderReset();shadowReset();tankReset();setScene('ladder');setLang(LANG);resize();
+renderer.setAnimationLoop(loop);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawButtons();drawPanel()});
+window.__rr={THREE,BTN,ui,S,LAD,SH,TK,pxyz(x,y,z){tv.set(x,y,z).project(camera);const r=cv3.getBoundingClientRect();return{x:r.left+(tv.x+1)/2*r.width,y:r.top+(1-tv.y)/2*r.height}},project(o){o.getWorldPosition(tv);tv.project(camera);const r=cv3.getBoundingClientRect();return{x:r.left+(tv.x+1)/2*r.width,y:r.top+(1-tv.y)/2*r.height}},footH,valve,person,CTL,startXR};
+}
+</script>
+</body>
+</html>
